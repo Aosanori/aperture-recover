@@ -20,9 +20,13 @@ _CSV_FIELDS = [
     "clip_rate",
     "lv_ev100_est",
     "aperture_t_est",
+    "aperture_t_continuous",
     "headroom_stops_p99",
     "confidence_score",
+    "estimation_method",
+    "meter_deviation_stops",
     "warnings",
+    "exposure_compensation",
 ]
 
 

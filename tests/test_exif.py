@@ -62,12 +62,19 @@ class TestExifExtractor:
             "EXIF:ExposureTime": 0.005,
             "EXIF:Make": "Nikon",
             "EXIF:Model": "D850",
+            "EXIF:ExposureProgram": 3,
+            "EXIF:BrightnessValue": 5.5,
+            "EXIF:RecommendedExposureIndex": 400,
         }]
         with ExifExtractor() as ext:
             data = ext.extract(Path("test.nef"))
         assert data.iso == 400
         assert data.exposure_time == 0.005
         assert data.camera_id == "Nikon:D850"
+        assert data.exposure_program == 3
+        assert not data.is_manual_mode
+        assert data.brightness_value == 5.5
+        assert data.recommended_exposure_index == 400
 
     def test_extract_minimal(self, mock_et):
         mock_et.get_tags.return_value = [{
@@ -79,6 +86,20 @@ class TestExifExtractor:
             data = ext.extract(Path("test.nef"))
         assert data.iso == 100
         assert data.camera_id == "unknown"
+        assert data.exposure_program is None
+        assert not data.is_manual_mode  # None is not manual
+
+    def test_extract_manual_mode(self, mock_et):
+        mock_et.get_tags.return_value = [{
+            "SourceFile": "test.nef",
+            "EXIF:ISO": 100,
+            "EXIF:ExposureTime": 0.01,
+            "EXIF:ExposureProgram": 1,
+        }]
+        with ExifExtractor() as ext:
+            data = ext.extract(Path("test.nef"))
+        assert data.exposure_program == 1
+        assert data.is_manual_mode
 
     def test_missing_iso_raises(self, mock_et):
         mock_et.get_tags.return_value = [{

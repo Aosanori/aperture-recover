@@ -21,8 +21,11 @@ def _make_record(**overrides):
         "clip_rate": 0.001,
         "lv_ev100_est": 10.7,
         "aperture_t_est": 4.0,
+        "aperture_t_continuous": 4.02,
         "headroom_stops_p99": 0.09,
         "confidence_score": 0.92,
+        "estimation_method": "bv",
+        "meter_deviation_stops": None,
         "warnings": [],
     }
     defaults.update(overrides)

@@ -98,7 +98,8 @@ class TestCLIIntegration:
         mock_estimate.return_value = EstimationResult(
             lv_ev100_est=10.7, aperture_t_est=4.02,
             aperture_t_rounded=4.0, headroom_stops_p99=0.09,
-            confidence_score=0.7, warnings=[],
+            confidence_score=0.7, estimation_method="q50",
+            meter_deviation_stops=None, warnings=[],
         )
 
         result = runner.invoke(app, ["estimate", str(raw_file)])
@@ -128,7 +129,8 @@ class TestCLIIntegration:
         mock_estimate.return_value = EstimationResult(
             lv_ev100_est=7.0, aperture_t_est=1.0,
             aperture_t_rounded=1.0, headroom_stops_p99=0.15,
-            confidence_score=0.7, warnings=[],
+            confidence_score=0.7, estimation_method="q50",
+            meter_deviation_stops=None, warnings=[],
         )
 
         result = runner.invoke(app, ["estimate", str(raw_file), "--format", "csv"])

@@ -71,10 +71,17 @@ class ExifData:
     camera_make: Optional[str] = None
     camera_model: Optional[str] = None
     exposure_compensation: Optional[float] = None
+    exposure_program: Optional[int] = None  # EXIF ExposureProgram (1=Manual, 3=Aperture-priority, etc.)
     metering_mode: Optional[str] = None
-    brightness_value: Optional[float] = None
+    brightness_value: Optional[float] = None  # APEX Bv (sensor-plane brightness for FNumber=0)
+    recommended_exposure_index: Optional[int] = None  # REI for accurate Sv in auto-ISO
     lens_model: Optional[str] = None
     source_file: Optional[str] = None
+
+    @property
+    def is_manual_mode(self) -> bool:
+        """True if shot in full manual exposure mode (ExposureProgram == 1)."""
+        return self.exposure_program == 1
 
     @property
     def camera_id(self) -> str:
@@ -100,30 +107,38 @@ class EstimationResult:
     """LV estimation and aperture calculation result."""
 
     lv_ev100_est: float
-    aperture_t_est: float
-    aperture_t_rounded: float
+    aperture_t_est: float  # continuous (unrounded) f-number estimate
+    aperture_t_rounded: float  # rounded to nearest 1/2 stop
     headroom_stops_p99: float
     confidence_score: float
+    estimation_method: str = "q50"  # "bv" or "q50"
+    meter_deviation_stops: Optional[float] = None  # Tv - Bv - Sv (manual mode diagnostic)
     warnings: list[str] = field(default_factory=list)
 
 
 @dataclass
 class CalibrationData:
-    """Camera-specific calibration derived from a known-aperture reference shot.
+    """Camera-specific calibration derived from a known-aperture reference shot(s).
 
     The calibration constant `ref_k` relates RAW statistics to exposure:
         q50 = ref_k * t * (ISO/100) / N^2
 
     So for estimation:
         N = sqrt(ref_k * t * (ISO/100) / q50)
+
+    When built from multiple reference files, ref_k is the median of per-file ref_k
+    and ref_k_std/ref_k_count describe the sample (for diagnostics).
     """
 
     camera_id: str
-    ref_k: float  # calibration constant
+    ref_k: float  # calibration constant (median when from multiple files)
     ref_iso: int
     ref_aperture: float  # known f-number used for calibration
-    ref_file: str
-    ref_q50: float  # observed q50 of reference shot
+    ref_file: str  # first / single reference file path
+    ref_q50: float  # q50 of single ref, or median q50 when multiple
+    ref_bv: Optional[float] = None  # BrightnessValue of ref shot (enables Bv-based estimation)
+    ref_k_std: Optional[float] = None  # std of ref_k across samples (if multiple)
+    ref_k_count: int = 1  # number of reference files used
 
 
 @dataclass
@@ -138,10 +153,14 @@ class ProcessingRecord:
     raw_metric_q99: float
     clip_rate: float
     lv_ev100_est: float
-    aperture_t_est: float
+    aperture_t_est: float  # rounded (1/2 stop)
+    aperture_t_continuous: float  # unrounded continuous estimate
     headroom_stops_p99: float
     confidence_score: float
+    estimation_method: str = "q50"  # "bv" or "q50"
+    meter_deviation_stops: Optional[float] = None
     warnings: list[str] = field(default_factory=list)
+    exposure_compensation: Optional[float] = None
 
     def to_dict(self) -> dict:
         return {
@@ -154,7 +173,11 @@ class ProcessingRecord:
             "clip_rate": self.clip_rate,
             "lv_ev100_est": self.lv_ev100_est,
             "aperture_t_est": self.aperture_t_est,
+            "aperture_t_continuous": self.aperture_t_continuous,
             "headroom_stops_p99": self.headroom_stops_p99,
             "confidence_score": self.confidence_score,
+            "estimation_method": self.estimation_method,
+            "meter_deviation_stops": self.meter_deviation_stops,
             "warnings": self.warnings,
+            "exposure_compensation": self.exposure_compensation,
         }

@@ -19,8 +19,10 @@ _TAGS = [
     "EXIF:Make",
     "EXIF:Model",
     "EXIF:ExposureCompensation",
+    "EXIF:ExposureProgram",
     "EXIF:MeteringMode",
     "EXIF:BrightnessValue",
+    "EXIF:RecommendedExposureIndex",
     "EXIF:LensModel",
     "Composite:ShutterSpeed",
 ]
@@ -78,14 +80,21 @@ class ExifExtractor:
     def _build_exif_data(meta: dict, path: Path) -> ExifData:
         iso = _resolve_iso(meta)
         exposure_time = _resolve_exposure_time(meta)
+        exposure_program_raw = meta.get("EXIF:ExposureProgram")
+        exposure_program = int(exposure_program_raw) if exposure_program_raw is not None else None
+        rei_raw = meta.get("EXIF:RecommendedExposureIndex")
+        rei = int(rei_raw) if rei_raw is not None else None
+
         return ExifData(
             iso=iso,
             exposure_time=exposure_time,
             camera_make=meta.get("EXIF:Make"),
             camera_model=meta.get("EXIF:Model"),
             exposure_compensation=meta.get("EXIF:ExposureCompensation"),
+            exposure_program=exposure_program,
             metering_mode=str(meta["EXIF:MeteringMode"]) if "EXIF:MeteringMode" in meta else None,
             brightness_value=meta.get("EXIF:BrightnessValue"),
+            recommended_exposure_index=rei,
             lens_model=meta.get("EXIF:LensModel"),
             source_file=str(path),
         )
